@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strategic Band Meter</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --accent: #38bdf8;
+            /* Dynamics Scale Colors */
+            --c-pp: #818cf8; --c-p: #38bdf8; --c-mp: #4ade80;
+            --c-mf: #facc15; --c-f: #fb923c; --c-ff: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* TOP SECTION: THE DYNAMIC CORE */
+        #dynamic-hub {
+            flex: 3;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            background: radial-gradient(circle at center, rgba(56, 189, 248, 0.1) 0%, transparent 70%);
+            transition: all 0.2s ease;
+        }
+
+        #dynamic-symbol {
+            font-size: 22vw;
+            font-weight: 900;
+            font-style: italic;
+            line-height: 0.8;
+            margin: 0;
+            filter: drop-shadow(0 0 30px rgba(0,0,0,0.5));
+        }
+
+        #dynamic-desc {
+            font-size: 2.5vw;
+            text-transform: uppercase;
+            letter-spacing: 0.4em;
+            opacity: 0.7;
+            margin-top: 10px;
+        }
+
+        /* STRATEGIC dB DISPLAY */
+        #db-badge {
+            margin-top: 20px;
+            background: rgba(0,0,0,0.4);
+            padding: 10px 30px;
+            border-radius: 100px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        #db-value { font-size: 3rem; font-weight: 700; font-family: monospace; }
+        #db-label { font-size: 1.2rem; opacity: 0.5; }
+
+        /* GRAPH AREA */
+        #graph-outer {
+            flex: 1.5;
+            background: #020617;
+            position: relative;
+            border-top: 2px solid #334155;
+        }
+
+        canvas { width: 100%; height: 100%; }
+
+        /* CONTROLS */
+        #toolbar {
+            background: var(--card);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 -10px 25px rgba(0,0,0,0.3);
+        }
+
+        .slider-box { display: flex; flex-direction: column; flex: 1; max-width: 200px; }
+        .slider-box label { font-size: 0.7rem; color: #94a3b8; margin-bottom: 5px; text-transform: uppercase; }
+
+        button {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        #mic-btn { background: #38bdf8; color: #0f172a; }
+        #mic-btn.on { background: #ef4444; color: white; }
+        #zero-btn { background: #475569; color: white; }
+
+        /* OVERLAY */
+        #starter {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: var(--bg); z-index: 100;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="starter">
+        <h1 style="font-size: 3rem; margin-bottom: 10px;">Band Dynamic Lab</h1>
+        <p style="opacity: 0.6; margin-bottom: 30px;">Professional Audio Monitoring for Music Educators</p>
+        <button id="mic-btn" onclick="init()" style="font-size: 1.5rem; padding: 20px 50px;">START MONITOR</button>
+    </div>
+
+    <div id="dynamic-hub">
+        <div id="dynamic-symbol">--</div>
+        <div id="dynamic-desc">SILENCE</div>
+        <div id="db-badge">
+            <span id="db-value">0</span>
+            <span id="db-label">dB SPL (est)</span>
+        </div>
+    </div>
+
+    <div id="graph-outer">
+        <canvas id="liveGraph"></canvas>
+    </div>
+
+    <div id="toolbar">
+        <button id="zero-btn" onclick="autoZero()">SET ROOM FLOOR</button>
+
+        <div class="slider-box">
+            <label>Sensitivity (Gain)</label>
+            <input type="range" id="gain" min="0" max="100" value="50">
+        </div>
+
+        <div class="slider-box">
+            <label>Visual Smoothing</label>
+            <input type="range" id="smooth" min="0" max="0.98" step="0.01" value="0.85">
+        </div>
+
+        <div style="text-align: right;">
+            <div id="peak-db" style="font-size: 0.8rem; color: #ef4444;">PEAK: 0 dB</div>
+            <button onclick="document.documentElement.requestFullscreen()" style="background:transparent; color:#666; font-size: 0.7rem;">FULLSCREEN</button>
+        </div>
+    </div>
+
+<script>
+    // Musical Dynamics Thresholds (Calibrated for Band Environment)
+    const dynTable = [
+        { min: 0,   sym: 'ppp', name: 'Pianississimo', color: '#6366f1' },
+        { min: 48,  sym: 'pp',  name: 'Pianissimo',     color: '#818cf8' },
+        { min: 58,  sym: 'p',   name: 'Piano',          color: '#38bdf8' },
+        { min: 68,  sym: 'mp',  name: 'Mezzo Piano',    color: '#4ade80' },
+        { min: 78,  sym: 'mf',  name: 'Mezzo Forte',    color: '#facc15' },
+        { min: 88,  sym: 'f',   name: 'Forte',          color: '#fb923c' },
+        { min: 98,  sym: 'ff',  name: 'Fortissimo',     color: '#ef4444' },
+        { min: 108, sym: 'fff', name: 'Fortississimo',  color: '#ffffff' }
+    ];
+
+    let audioCtx, analyser, dataArray;
+    let smoothVol = 40;
+    let history = new Array(400).fill(40);
+    let peak = 0;
+    let offset = 0; 
+
+    async function init() {
+        try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const source = audioCtx.createMediaStreamSource(stream);
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 2048;
+            source.connect(analyser);
+            dataArray = new Float32Array(analyser.fftSize);
+            
+            document.getElementById('starter').style.display = 'none';
+            resize();
+            loop();
+        } catch (e) { alert("Microphone access is required for this app."); }
+    }
+
+    function autoZero() {
+        // Sets current background noise to roughly 40dB (standard quiet room)
+        offset = 40 - currentInstantDb;
+    }
+
+    let currentInstantDb = 0;
+
+    function loop() {
+        analyser.getFloatTimeDomainData(dataArray);
+
+        // 1. Calculate Root Mean Square
+        let sum = 0;
+        for (let i = 0; i < dataArray.length; i++) sum += dataArray[i] * dataArray[i];
+        let rms = Math.sqrt(sum / dataArray.length);
+
+        // 2. Convert to Decibels (Approximate SPL Mapping)
+        // Standard formula + teacher gain + auto-zero offset
+        let gainMultiplier = document.getElementById('gain').value / 50;
+        let db = 20 * Math.log10(rms || 0.00001) + 100; 
+        currentInstantDb = db; // Raw value for autoZero
+        
+        db = (db + offset) * gainMultiplier;
+
+        // 3. Smooth the result for middle schoolers (less "jumpy")
+        let sFactor = parseFloat(document.getElementById('smooth').value);
+        smoothVol = (smoothVol * sFactor) + (db * (1 - sFactor));
+        
+        if (smoothVol > peak) peak = smoothVol;
+
+        // 4. Update UI
+        let displayDb = Math.round(smoothVol);
+        document.getElementById('db-value').innerText = displayDb;
+        document.getElementById('peak-db').innerText = `PEAK: ${Math.round(peak)} dB`;
+
+        // Match Dynamic
+        let currentDyn = dynTable[0];
+        for (let d of dynTable) {
+            if (displayDb >= d.min) currentDyn = d;
+        }
+
+        const symEl = document.getElementById('dynamic-symbol');
+        symEl.innerText = currentDyn.sym;
+        symEl.style.color = currentDyn.color;
+        document.getElementById('dynamic-desc').innerText = currentDyn.name;
+        document.getElementById('dynamic-hub').style.background = `radial-gradient(circle at center, ${currentDyn.color}22 0%, transparent 70%)`;
+
+        // 5. Update History & Graph
+        history.push(smoothVol);
+        history.shift();
+        draw();
+
+        requestAnimationFrame(loop);
+    }
+
+    const canvas = document.getElementById('liveGraph');
+    const ctx = canvas.getContext('2d');
+
+    function draw() {
+        ctx.clearRect(0,0,canvas.width, canvas.height);
+        
+        // Draw Dynamic Guideline Bars
+        dynTable.forEach(d => {
+            let y = canvas.height - ((d.min / 120) * canvas.height);
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.2)';
+            ctx.font = '10px monospace';
+            ctx.fillText(d.sym, 10, y - 5);
+        });
+
+        // Draw Line
+        ctx.beginPath();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = document.getElementById('dynamic-symbol').style.color;
+        
+        let slice = canvas.width / history.length;
+        for(let i=0; i<history.length; i++) {
+            let x = i * slice;
+            let y = canvas.height - ((history[i] / 120) * canvas.height);
+            if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+        }
+        ctx.stroke();
+    }
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = canvas.offsetHeight;
+    }
+
+    window.onresize = resize;
+</script>
+</body>
+</html>
