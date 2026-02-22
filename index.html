@@ -1,285 +1,283 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Strategic Band Meter</title>
-    <style>
-        :root {
-            --bg: #0f172a;
-            --card: #1e293b;
-            --text: #f8fafc;
-            --accent: #38bdf8;
-            /* Dynamics Scale Colors */
-            --c-pp: #818cf8; --c-p: #38bdf8; --c-mp: #4ade80;
-            --c-mf: #facc15; --c-f: #fb923c; --c-ff: #ef4444;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VBODA Concert Band Quality Sound App</title>
+  <style>
+    :root {
+      --bg: #0b1320;
+      --panel: #162033;
+      --card: #1d2a40;
+      --text: #e5edf7;
+      --muted: #a6b4c8;
+      --accent: #70d6ff;
+      --good: #68d391;
+      --warn: #f6c453;
+      --bad: #fc8181;
+    }
 
-        body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            overflow: hidden;
-        }
+    * { box-sizing: border-box; }
 
-        /* TOP SECTION: THE DYNAMIC CORE */
-        #dynamic-hub {
-            flex: 3;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            position: relative;
-            background: radial-gradient(circle at center, rgba(56, 189, 248, 0.1) 0%, transparent 70%);
-            transition: all 0.2s ease;
-        }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, #0b1320 0%, #111c2d 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
 
-        #dynamic-symbol {
-            font-size: 22vw;
-            font-weight: 900;
-            font-style: italic;
-            line-height: 0.8;
-            margin: 0;
-            filter: drop-shadow(0 0 30px rgba(0,0,0,0.5));
-        }
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      background: var(--panel);
+      border: 1px solid #2b3a54;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+    }
 
-        #dynamic-desc {
-            font-size: 2.5vw;
-            text-transform: uppercase;
-            letter-spacing: 0.4em;
-            opacity: 0.7;
-            margin-top: 10px;
-        }
+    h1 { margin: 0 0 8px; font-size: 1.6rem; }
+    p { margin: 0; color: var(--muted); }
 
-        /* STRATEGIC dB DISPLAY */
-        #db-badge {
-            margin-top: 20px;
-            background: rgba(0,0,0,0.4);
-            padding: 10px 30px;
-            border-radius: 100px;
-            border: 1px solid rgba(255,255,255,0.1);
-            display: flex;
-            align-items: baseline;
-            gap: 8px;
-        }
+    .legend {
+      margin-top: 18px;
+      background: #0f1a2a;
+      border: 1px solid #30425d;
+      border-radius: 10px;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+      font-size: 0.95rem;
+    }
 
-        #db-value { font-size: 3rem; font-weight: 700; font-family: monospace; }
-        #db-label { font-size: 1.2rem; opacity: 0.5; }
+    .legend span { font-weight: 600; }
+    .sup { color: var(--good); }
+    .exc { color: var(--accent); }
+    .gd { color: var(--warn); }
+    .poor { color: var(--bad); }
 
-        /* GRAPH AREA */
-        #graph-outer {
-            flex: 1.5;
-            background: #020617;
-            position: relative;
-            border-top: 2px solid #334155;
-        }
+    .grid {
+      margin-top: 20px;
+      display: grid;
+      gap: 14px;
+    }
 
-        canvas { width: 100%; height: 100%; }
+    .category {
+      background: var(--card);
+      border: 1px solid #334866;
+      border-radius: 10px;
+      padding: 14px;
+    }
 
-        /* CONTROLS */
-        #toolbar {
-            background: var(--card);
-            padding: 15px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 20px;
-            box-shadow: 0 -10px 25px rgba(0,0,0,0.3);
-        }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
 
-        .slider-box { display: flex; flex-direction: column; flex: 1; max-width: 200px; }
-        .slider-box label { font-size: 0.7rem; color: #94a3b8; margin-bottom: 5px; text-transform: uppercase; }
+    .name { font-size: 1.02rem; font-weight: 600; }
+    .score { color: var(--accent); font-weight: 700; }
 
-        button {
-            padding: 12px 24px;
-            border-radius: 8px;
-            border: none;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-        }
+    input[type='range'] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
 
-        #mic-btn { background: #38bdf8; color: #0f172a; }
-        #mic-btn.on { background: #ef4444; color: white; }
-        #zero-btn { background: #475569; color: white; }
+    .hint {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
 
-        /* OVERLAY */
-        #starter {
-            position: fixed; top:0; left:0; width:100%; height:100%;
-            background: var(--bg); z-index: 100;
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-        }
-    </style>
+    .result {
+      margin-top: 22px;
+      background: #0f1a2a;
+      border: 1px solid #30425d;
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .overall {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .badge {
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #resetBtn { background: #334866; color: var(--text); }
+    #copyBtn { background: var(--accent); color: #0d1726; }
+  </style>
 </head>
 <body>
+  <main class="app">
+    <h1>Concert Band Quality Sound Evaluator</h1>
+    <p>Use this tool to rate whether the ensemble is producing quality sound using a VBODA Large Group Assessment-style rubric.</p>
 
-    <div id="starter">
-        <h1 style="font-size: 3rem; margin-bottom: 10px;">Band Dynamic Lab</h1>
-        <p style="opacity: 0.6; margin-bottom: 30px;">Professional Audio Monitoring for Music Educators</p>
-        <button id="mic-btn" onclick="init()" style="font-size: 1.5rem; padding: 20px 50px;">START MONITOR</button>
-    </div>
+    <section class="legend" aria-label="Likert Scale Legend">
+      <div><span class="sup">10–9 Superior</span> — Consistently exemplary sound quality.</div>
+      <div><span class="exc">8–7 Excellent</span> — Strong quality with minor inconsistencies.</div>
+      <div><span class="gd">6–5 Good</span> — Developing quality; notable issues remain.</div>
+      <div><span class="poor">4–1 Poor</span> — Significant concerns in quality sound.</div>
+    </section>
 
-    <div id="dynamic-hub">
-        <div id="dynamic-symbol">--</div>
-        <div id="dynamic-desc">SILENCE</div>
-        <div id="db-badge">
-            <span id="db-value">0</span>
-            <span id="db-label">dB SPL (est)</span>
+    <section id="rubricGrid" class="grid" aria-label="Rubric Categories"></section>
+
+    <section class="result" aria-live="polite">
+      <div class="overall">
+        <div>
+          <strong>Overall Sound Quality Score:</strong>
+          <span id="overallScore">0.0 / 10</span>
         </div>
-    </div>
+        <span id="overallBand" class="badge">Awaiting ratings</span>
+      </div>
+      <p id="feedback" class="hint">Move the sliders to evaluate the ensemble.</p>
+      <div class="actions">
+        <button id="resetBtn" type="button">Reset to 5</button>
+        <button id="copyBtn" type="button">Copy Summary</button>
+      </div>
+    </section>
+  </main>
 
-    <div id="graph-outer">
-        <canvas id="liveGraph"></canvas>
-    </div>
-
-    <div id="toolbar">
-        <button id="zero-btn" onclick="autoZero()">SET ROOM FLOOR</button>
-
-        <div class="slider-box">
-            <label>Sensitivity (Gain)</label>
-            <input type="range" id="gain" min="0" max="100" value="50">
-        </div>
-
-        <div class="slider-box">
-            <label>Visual Smoothing</label>
-            <input type="range" id="smooth" min="0" max="0.98" step="0.01" value="0.85">
-        </div>
-
-        <div style="text-align: right;">
-            <div id="peak-db" style="font-size: 0.8rem; color: #ef4444;">PEAK: 0 dB</div>
-            <button onclick="document.documentElement.requestFullscreen()" style="background:transparent; color:#666; font-size: 0.7rem;">FULLSCREEN</button>
-        </div>
-    </div>
-
-<script>
-    // Musical Dynamics Thresholds (Calibrated for Band Environment)
-    const dynTable = [
-        { min: 0,   sym: 'ppp', name: 'Pianississimo', color: '#6366f1' },
-        { min: 48,  sym: 'pp',  name: 'Pianissimo',     color: '#818cf8' },
-        { min: 58,  sym: 'p',   name: 'Piano',          color: '#38bdf8' },
-        { min: 68,  sym: 'mp',  name: 'Mezzo Piano',    color: '#4ade80' },
-        { min: 78,  sym: 'mf',  name: 'Mezzo Forte',    color: '#facc15' },
-        { min: 88,  sym: 'f',   name: 'Forte',          color: '#fb923c' },
-        { min: 98,  sym: 'ff',  name: 'Fortissimo',     color: '#ef4444' },
-        { min: 108, sym: 'fff', name: 'Fortississimo',  color: '#ffffff' }
+  <script>
+    const categories = [
+      { name: 'Tone Quality', hint: 'Characteristic, centered, and resonant concert band tone.' },
+      { name: 'Intonation', hint: 'Pitch accuracy within sections and across the full ensemble.' },
+      { name: 'Balance & Blend', hint: 'Clear melodic focus and cohesive section blend.' },
+      { name: 'Technique & Articulation', hint: 'Clarity and uniformity of attacks, releases, and style.' },
+      { name: 'Musical Expression', hint: 'Phrasing, dynamics, and expressive intent in performance.' }
     ];
 
-    let audioCtx, analyser, dataArray;
-    let smoothVol = 40;
-    let history = new Array(400).fill(40);
-    let peak = 0;
-    let offset = 0; 
+    const rubricGrid = document.getElementById('rubricGrid');
+    const overallScore = document.getElementById('overallScore');
+    const overallBand = document.getElementById('overallBand');
+    const feedback = document.getElementById('feedback');
+    const copyBtn = document.getElementById('copyBtn');
 
-    async function init() {
-        try {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            const source = audioCtx.createMediaStreamSource(stream);
-            analyser = audioCtx.createAnalyser();
-            analyser.fftSize = 2048;
-            source.connect(analyser);
-            dataArray = new Float32Array(analyser.fftSize);
-            
-            document.getElementById('starter').style.display = 'none';
-            resize();
-            loop();
-        } catch (e) { alert("Microphone access is required for this app."); }
-    }
+    const rubricState = categories.map(() => 5);
 
-    function autoZero() {
-        // Sets current background noise to roughly 40dB (standard quiet room)
-        offset = 40 - currentInstantDb;
-    }
+    function buildRubric() {
+      categories.forEach((item, index) => {
+        const wrapper = document.createElement('article');
+        wrapper.className = 'category';
 
-    let currentInstantDb = 0;
+        const row = document.createElement('div');
+        row.className = 'row';
 
-    function loop() {
-        analyser.getFloatTimeDomainData(dataArray);
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = item.name;
 
-        // 1. Calculate Root Mean Square
-        let sum = 0;
-        for (let i = 0; i < dataArray.length; i++) sum += dataArray[i] * dataArray[i];
-        let rms = Math.sqrt(sum / dataArray.length);
+        const score = document.createElement('div');
+        score.className = 'score';
+        score.id = `score-${index}`;
+        score.textContent = '5';
 
-        // 2. Convert to Decibels (Approximate SPL Mapping)
-        // Standard formula + teacher gain + auto-zero offset
-        let gainMultiplier = document.getElementById('gain').value / 50;
-        let db = 20 * Math.log10(rms || 0.00001) + 100; 
-        currentInstantDb = db; // Raw value for autoZero
-        
-        db = (db + offset) * gainMultiplier;
+        row.append(name, score);
 
-        // 3. Smooth the result for middle schoolers (less "jumpy")
-        let sFactor = parseFloat(document.getElementById('smooth').value);
-        smoothVol = (smoothVol * sFactor) + (db * (1 - sFactor));
-        
-        if (smoothVol > peak) peak = smoothVol;
-
-        // 4. Update UI
-        let displayDb = Math.round(smoothVol);
-        document.getElementById('db-value').innerText = displayDb;
-        document.getElementById('peak-db').innerText = `PEAK: ${Math.round(peak)} dB`;
-
-        // Match Dynamic
-        let currentDyn = dynTable[0];
-        for (let d of dynTable) {
-            if (displayDb >= d.min) currentDyn = d;
-        }
-
-        const symEl = document.getElementById('dynamic-symbol');
-        symEl.innerText = currentDyn.sym;
-        symEl.style.color = currentDyn.color;
-        document.getElementById('dynamic-desc').innerText = currentDyn.name;
-        document.getElementById('dynamic-hub').style.background = `radial-gradient(circle at center, ${currentDyn.color}22 0%, transparent 70%)`;
-
-        // 5. Update History & Graph
-        history.push(smoothVol);
-        history.shift();
-        draw();
-
-        requestAnimationFrame(loop);
-    }
-
-    const canvas = document.getElementById('liveGraph');
-    const ctx = canvas.getContext('2d');
-
-    function draw() {
-        ctx.clearRect(0,0,canvas.width, canvas.height);
-        
-        // Draw Dynamic Guideline Bars
-        dynTable.forEach(d => {
-            let y = canvas.height - ((d.min / 120) * canvas.height);
-            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-            ctx.fillStyle = 'rgba(255,255,255,0.2)';
-            ctx.font = '10px monospace';
-            ctx.fillText(d.sym, 10, y - 5);
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = '1';
+        slider.max = '10';
+        slider.step = '1';
+        slider.value = '5';
+        slider.setAttribute('aria-label', `${item.name} score`);
+        slider.addEventListener('input', (event) => {
+          rubricState[index] = Number(event.target.value);
+          score.textContent = event.target.value;
+          renderSummary();
         });
 
-        // Draw Line
-        ctx.beginPath();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = document.getElementById('dynamic-symbol').style.color;
-        
-        let slice = canvas.width / history.length;
-        for(let i=0; i<history.length; i++) {
-            let x = i * slice;
-            let y = canvas.height - ((history[i] / 120) * canvas.height);
-            if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-        }
-        ctx.stroke();
+        const hint = document.createElement('p');
+        hint.className = 'hint';
+        hint.textContent = item.hint;
+
+        wrapper.append(row, slider, hint);
+        rubricGrid.append(wrapper);
+      });
     }
 
-    function resize() {
-        canvas.width = window.innerWidth;
-        canvas.height = canvas.offsetHeight;
+    function getBand(score) {
+      if (score >= 9) return { label: 'Superior (10–9)', color: '#123d27', border: '#68d391' };
+      if (score >= 7) return { label: 'Excellent (8–7)', color: '#103348', border: '#70d6ff' };
+      if (score >= 5) return { label: 'Good (6–5)', color: '#4a3a14', border: '#f6c453' };
+      return { label: 'Poor (4–1)', color: '#4b1d1d', border: '#fc8181' };
     }
 
-    window.onresize = resize;
-</script>
+    function renderSummary() {
+      const avg = rubricState.reduce((a, b) => a + b, 0) / rubricState.length;
+      const band = getBand(avg);
+
+      overallScore.textContent = `${avg.toFixed(1)} / 10`;
+      overallBand.textContent = band.label;
+      overallBand.style.background = band.color;
+      overallBand.style.borderColor = band.border;
+
+      if (avg >= 9) {
+        feedback.textContent = 'The ensemble demonstrates consistently superior quality sound.';
+      } else if (avg >= 7) {
+        feedback.textContent = 'The ensemble demonstrates excellent quality sound with minor inconsistencies.';
+      } else if (avg >= 5) {
+        feedback.textContent = 'The ensemble demonstrates good sound quality with clear areas for improvement.';
+      } else {
+        feedback.textContent = 'The ensemble currently demonstrates poor overall sound quality and needs focused remediation.';
+      }
+    }
+
+    function getSummaryText() {
+      const avg = (rubricState.reduce((a, b) => a + b, 0) / rubricState.length).toFixed(1);
+      const lines = categories.map((c, i) => `${c.name}: ${rubricState[i]}/10`);
+      return `Concert Band Quality Sound Summary\nOverall: ${avg}/10 (${getBand(Number(avg)).label})\n${lines.join('\n')}`;
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      rubricState.fill(5);
+      document.querySelectorAll('input[type="range"]').forEach((slider, idx) => {
+        slider.value = '5';
+        document.getElementById(`score-${idx}`).textContent = '5';
+      });
+      renderSummary();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const text = getSummaryText();
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => { copyBtn.textContent = 'Copy Summary'; }, 1200);
+      } catch {
+        copyBtn.textContent = 'Copy blocked';
+        setTimeout(() => { copyBtn.textContent = 'Copy Summary'; }, 1200);
+      }
+    });
+
+    buildRubric();
+    renderSummary();
+  </script>
 </body>
 </html>
