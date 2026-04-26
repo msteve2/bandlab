@@ -1,285 +1,606 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Strategic Band Meter</title>
-    <style>
-        :root {
-            --bg: #0f172a;
-            --card: #1e293b;
-            --text: #f8fafc;
-            --accent: #38bdf8;
-            /* Dynamics Scale Colors */
-            --c-pp: #818cf8; --c-p: #38bdf8; --c-mp: #4ade80;
-            --c-mf: #facc15; --c-f: #fb923c; --c-ff: #ef4444;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Music Mentor Studio</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131b33;
+      --card: #1a2544;
+      --text: #ecf1ff;
+      --muted: #a9b6db;
+      --accent: #6ea8ff;
+      --accent-2: #9b7bff;
+      --good: #43d6a8;
+      --warning: #f8c35e;
+    }
 
-        body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            overflow: hidden;
-        }
+    * { box-sizing: border-box; }
 
-        /* TOP SECTION: THE DYNAMIC CORE */
-        #dynamic-hub {
-            flex: 3;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            position: relative;
-            background: radial-gradient(circle at center, rgba(56, 189, 248, 0.1) 0%, transparent 70%);
-            transition: all 0.2s ease;
-        }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #1f2e58 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
 
-        #dynamic-symbol {
-            font-size: 22vw;
-            font-weight: 900;
-            font-style: italic;
-            line-height: 0.8;
-            margin: 0;
-            filter: drop-shadow(0 0 30px rgba(0,0,0,0.5));
-        }
+    .container {
+      max-width: 1200px;
+      margin: 24px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 16px;
+    }
 
-        #dynamic-desc {
-            font-size: 2.5vw;
-            text-transform: uppercase;
-            letter-spacing: 0.4em;
-            opacity: 0.7;
-            margin-top: 10px;
-        }
+    .panel, .preview {
+      background: rgba(19, 27, 51, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 18px 48px rgba(3, 9, 24, 0.4);
+    }
 
-        /* STRATEGIC dB DISPLAY */
-        #db-badge {
-            margin-top: 20px;
-            background: rgba(0,0,0,0.4);
-            padding: 10px 30px;
-            border-radius: 100px;
-            border: 1px solid rgba(255,255,255,0.1);
-            display: flex;
-            align-items: baseline;
-            gap: 8px;
-        }
+    .panel { padding: 18px; }
+    .preview { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 
-        #db-value { font-size: 3rem; font-weight: 700; font-family: monospace; }
-        #db-label { font-size: 1.2rem; opacity: 0.5; }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      letter-spacing: 0.01em;
+    }
 
-        /* GRAPH AREA */
-        #graph-outer {
-            flex: 1.5;
-            background: #020617;
-            position: relative;
-            border-top: 2px solid #334155;
-        }
+    .sub {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.35;
+    }
 
-        canvas { width: 100%; height: 100%; }
+    .field { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #bdd0ff;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
 
-        /* CONTROLS */
-        #toolbar {
-            background: var(--card);
-            padding: 15px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 20px;
-            box-shadow: 0 -10px 25px rgba(0,0,0,0.3);
-        }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      padding: 10px 12px;
+      font: inherit;
+    }
 
-        .slider-box { display: flex; flex-direction: column; flex: 1; max-width: 200px; }
-        .slider-box label { font-size: 0.7rem; color: #94a3b8; margin-bottom: 5px; text-transform: uppercase; }
+    textarea { min-height: 84px; resize: vertical; }
 
-        button {
-            padding: 12px 24px;
-            border-radius: 8px;
-            border: none;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-        }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #081128;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
 
-        #mic-btn { background: #38bdf8; color: #0f172a; }
-        #mic-btn.on { background: #ef4444; color: white; }
-        #zero-btn { background: #475569; color: white; }
+    button.secondary {
+      color: var(--text);
+      background: #2a3966;
+    }
 
-        /* OVERLAY */
-        #starter {
-            position: fixed; top:0; left:0; width:100%; height:100%;
-            background: var(--bg); z-index: 100;
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-        }
-    </style>
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--good);
+      min-height: 1.2em;
+    }
+
+    #videoCanvas {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #050a18;
+    }
+
+    .timeline {
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    #timelineFill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--good), var(--accent));
+      transition: width 0.2s linear;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .script-box {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 10px;
+      background: rgba(3, 11, 29, 0.6);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      max-height: 240px;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+
+    .export-link {
+      color: #9fd4ff;
+      font-size: 0.88rem;
+      text-decoration: none;
+    }
+
+    @media (max-width: 980px) {
+      .container { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
+  <div class="container">
+    <section class="panel">
+      <h1>Music Mentor Studio</h1>
+      <p class="sub">Create a five-minute music-education lesson video with smooth visual transitions, synthetic professional voiceover, and soft royalty-free background music.</p>
 
-    <div id="starter">
-        <h1 style="font-size: 3rem; margin-bottom: 10px;">Band Dynamic Lab</h1>
-        <p style="opacity: 0.6; margin-bottom: 30px;">Professional Audio Monitoring for Music Educators</p>
-        <button id="mic-btn" onclick="init()" style="font-size: 1.5rem; padding: 20px 50px;">START MONITOR</button>
-    </div>
+      <div class="field">
+        <label for="topic">Lesson Topic</label>
+        <input id="topic" value="How chord progressions create emotion" />
+      </div>
 
-    <div id="dynamic-hub">
-        <div id="dynamic-symbol">--</div>
-        <div id="dynamic-desc">SILENCE</div>
-        <div id="db-badge">
-            <span id="db-value">0</span>
-            <span id="db-label">dB SPL (est)</span>
-        </div>
-    </div>
+      <div class="field">
+        <label for="audience">Audience</label>
+        <select id="audience">
+          <option>Middle school beginners</option>
+          <option selected>High school ensemble students</option>
+          <option>College intro to theory</option>
+          <option>Adult learners</option>
+        </select>
+      </div>
 
-    <div id="graph-outer">
-        <canvas id="liveGraph"></canvas>
-    </div>
+      <div class="field">
+        <label for="goals">Key outcomes (one per line)</label>
+        <textarea id="goals">Define the I-IV-V-I progression
+Hear how mode and tempo affect mood
+Build a short progression on piano or guitar
+Reflect on how composers use harmonic tension</textarea>
+      </div>
 
-    <div id="toolbar">
-        <button id="zero-btn" onclick="autoZero()">SET ROOM FLOOR</button>
+      <div class="field">
+        <label for="voice">Voiceover Voice</label>
+        <select id="voice"></select>
+      </div>
 
-        <div class="slider-box">
-            <label>Sensitivity (Gain)</label>
-            <input type="range" id="gain" min="0" max="100" value="50">
-        </div>
+      <div class="field">
+        <label for="pace">Narration pace</label>
+        <input id="pace" type="range" min="0.85" max="1.25" step="0.01" value="1.00" />
+      </div>
 
-        <div class="slider-box">
-            <label>Visual Smoothing</label>
-            <input type="range" id="smooth" min="0" max="0.98" step="0.01" value="0.85">
-        </div>
+      <div class="btn-row">
+        <button id="buildBtn">Build 5-Min Lesson</button>
+        <button id="speakBtn" class="secondary" disabled>Play Voiceover</button>
+      </div>
 
-        <div style="text-align: right;">
-            <div id="peak-db" style="font-size: 0.8rem; color: #ef4444;">PEAK: 0 dB</div>
-            <button onclick="document.documentElement.requestFullscreen()" style="background:transparent; color:#666; font-size: 0.7rem;">FULLSCREEN</button>
-        </div>
-    </div>
+      <div class="btn-row">
+        <button id="recordBtn" class="secondary" disabled>Record MP4</button>
+        <button id="stopBtn" class="secondary" disabled>Stop</button>
+      </div>
 
-<script>
-    // Musical Dynamics Thresholds (Calibrated for Band Environment)
-    const dynTable = [
-        { min: 0,   sym: 'ppp', name: 'Pianississimo', color: '#6366f1' },
-        { min: 48,  sym: 'pp',  name: 'Pianissimo',     color: '#818cf8' },
-        { min: 58,  sym: 'p',   name: 'Piano',          color: '#38bdf8' },
-        { min: 68,  sym: 'mp',  name: 'Mezzo Piano',    color: '#4ade80' },
-        { min: 78,  sym: 'mf',  name: 'Mezzo Forte',    color: '#facc15' },
-        { min: 88,  sym: 'f',   name: 'Forte',          color: '#fb923c' },
-        { min: 98,  sym: 'ff',  name: 'Fortissimo',     color: '#ef4444' },
-        { min: 108, sym: 'fff', name: 'Fortississimo',  color: '#ffffff' }
-    ];
+      <div id="status" class="status"></div>
+      <a id="downloadLink" class="export-link" download="music-mentor-lesson.mp4"></a>
+    </section>
 
-    let audioCtx, analyser, dataArray;
-    let smoothVol = 40;
-    let history = new Array(400).fill(40);
-    let peak = 0;
-    let offset = 0; 
+    <section class="preview">
+      <canvas id="videoCanvas" width="1280" height="720"></canvas>
 
-    async function init() {
-        try {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            const source = audioCtx.createMediaStreamSource(stream);
-            analyser = audioCtx.createAnalyser();
-            analyser.fftSize = 2048;
-            source.connect(analyser);
-            dataArray = new Float32Array(analyser.fftSize);
-            
-            document.getElementById('starter').style.display = 'none';
-            resize();
-            loop();
-        } catch (e) { alert("Microphone access is required for this app."); }
-    }
+      <div class="meta">
+        <span id="sceneLabel">Scene 1 / 10</span>
+        <span id="timeLabel">0:00 / 5:00</span>
+      </div>
+      <div class="timeline"><div id="timelineFill"></div></div>
 
-    function autoZero() {
-        // Sets current background noise to roughly 40dB (standard quiet room)
-        offset = 40 - currentInstantDb;
-    }
+      <div>
+        <strong>Lesson script</strong>
+        <div id="scriptBox" class="script-box">Build a lesson to begin.</div>
+      </div>
+    </section>
+  </div>
 
-    let currentInstantDb = 0;
+  <script>
+    const totalDuration = 300; // 5 minutes
+    const sceneCount = 10;
+    const sceneDuration = totalDuration / sceneCount;
 
-    function loop() {
-        analyser.getFloatTimeDomainData(dataArray);
-
-        // 1. Calculate Root Mean Square
-        let sum = 0;
-        for (let i = 0; i < dataArray.length; i++) sum += dataArray[i] * dataArray[i];
-        let rms = Math.sqrt(sum / dataArray.length);
-
-        // 2. Convert to Decibels (Approximate SPL Mapping)
-        // Standard formula + teacher gain + auto-zero offset
-        let gainMultiplier = document.getElementById('gain').value / 50;
-        let db = 20 * Math.log10(rms || 0.00001) + 100; 
-        currentInstantDb = db; // Raw value for autoZero
-        
-        db = (db + offset) * gainMultiplier;
-
-        // 3. Smooth the result for middle schoolers (less "jumpy")
-        let sFactor = parseFloat(document.getElementById('smooth').value);
-        smoothVol = (smoothVol * sFactor) + (db * (1 - sFactor));
-        
-        if (smoothVol > peak) peak = smoothVol;
-
-        // 4. Update UI
-        let displayDb = Math.round(smoothVol);
-        document.getElementById('db-value').innerText = displayDb;
-        document.getElementById('peak-db').innerText = `PEAK: ${Math.round(peak)} dB`;
-
-        // Match Dynamic
-        let currentDyn = dynTable[0];
-        for (let d of dynTable) {
-            if (displayDb >= d.min) currentDyn = d;
-        }
-
-        const symEl = document.getElementById('dynamic-symbol');
-        symEl.innerText = currentDyn.sym;
-        symEl.style.color = currentDyn.color;
-        document.getElementById('dynamic-desc').innerText = currentDyn.name;
-        document.getElementById('dynamic-hub').style.background = `radial-gradient(circle at center, ${currentDyn.color}22 0%, transparent 70%)`;
-
-        // 5. Update History & Graph
-        history.push(smoothVol);
-        history.shift();
-        draw();
-
-        requestAnimationFrame(loop);
-    }
-
-    const canvas = document.getElementById('liveGraph');
+    const canvas = document.getElementById('videoCanvas');
     const ctx = canvas.getContext('2d');
 
-    function draw() {
-        ctx.clearRect(0,0,canvas.width, canvas.height);
-        
-        // Draw Dynamic Guideline Bars
-        dynTable.forEach(d => {
-            let y = canvas.height - ((d.min / 120) * canvas.height);
-            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-            ctx.fillStyle = 'rgba(255,255,255,0.2)';
-            ctx.font = '10px monospace';
-            ctx.fillText(d.sym, 10, y - 5);
+    const topicEl = document.getElementById('topic');
+    const audienceEl = document.getElementById('audience');
+    const goalsEl = document.getElementById('goals');
+    const voiceEl = document.getElementById('voice');
+    const paceEl = document.getElementById('pace');
+    const scriptBox = document.getElementById('scriptBox');
+    const statusEl = document.getElementById('status');
+    const sceneLabel = document.getElementById('sceneLabel');
+    const timeLabel = document.getElementById('timeLabel');
+    const timelineFill = document.getElementById('timelineFill');
+    const downloadLink = document.getElementById('downloadLink');
+
+    const buildBtn = document.getElementById('buildBtn');
+    const speakBtn = document.getElementById('speakBtn');
+    const recordBtn = document.getElementById('recordBtn');
+    const stopBtn = document.getElementById('stopBtn');
+
+    let voices = [];
+    let lesson = null;
+    let playbackStart = null;
+    let raf = null;
+    let recorder = null;
+    let recordedChunks = [];
+    let audioCtx = null;
+    let musicNodes = [];
+    let ffmpegApi = null;
+
+    async function getFFmpegApi() {
+      if (ffmpegApi) return ffmpegApi;
+      const [{ FFmpeg }, { fetchFile, toBlobURL }] = await Promise.all([
+        import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/index.js'),
+        import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js')
+      ]);
+
+      const ffmpeg = new FFmpeg();
+      const base = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
+      await ffmpeg.load({
+        coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript'),
+        wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm')
+      });
+      ffmpegApi = { ffmpeg, fetchFile };
+      return ffmpegApi;
+    }
+
+    async function convertWebMBlobToMp4(webmBlob) {
+      statusEl.textContent = 'Converting WebM to MP4... this can take a minute.';
+      const { ffmpeg, fetchFile } = await getFFmpegApi();
+      const input = 'lesson-input.webm';
+      const output = 'lesson-output.mp4';
+
+      await ffmpeg.writeFile(input, await fetchFile(webmBlob));
+      await ffmpeg.exec([
+        '-i', input,
+        '-c:v', 'libx264',
+        '-preset', 'veryfast',
+        '-crf', '23',
+        '-pix_fmt', 'yuv420p',
+        '-movflags', '+faststart',
+        '-c:a', 'aac',
+        '-b:a', '128k',
+        output
+      ]);
+
+      const data = await ffmpeg.readFile(output);
+      await ffmpeg.deleteFile(input);
+      await ffmpeg.deleteFile(output);
+      return new Blob([data.buffer], { type: 'video/mp4' });
+    }
+
+    function loadVoices() {
+      voices = speechSynthesis.getVoices();
+      voiceEl.innerHTML = '';
+      const preferred = voices.filter(v => /en-US|en-GB/i.test(v.lang));
+      const list = preferred.length ? preferred : voices;
+      list.forEach(v => {
+        const option = document.createElement('option');
+        option.value = v.name;
+        option.textContent = `${v.name} (${v.lang})`;
+        voiceEl.appendChild(option);
+      });
+      if (!voiceEl.options.length) {
+        const opt = document.createElement('option');
+        opt.textContent = 'Default system voice';
+        opt.value = '';
+        voiceEl.appendChild(opt);
+      }
+    }
+
+    speechSynthesis.onvoiceschanged = loadVoices;
+    loadVoices();
+
+    function buildLesson() {
+      const topic = topicEl.value.trim();
+      const audience = audienceEl.value;
+      const goals = goalsEl.value
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean)
+        .slice(0, sceneCount - 1);
+
+      const scenes = [];
+      scenes.push({
+        title: `Welcome to ${topic}`,
+        bullets: [
+          `Audience: ${audience}`,
+          'Length: 5 minutes',
+          'Listen for the examples and take notes'
+        ]
+      });
+
+      for (let i = 0; i < sceneCount - 2; i++) {
+        const goal = goals[i] || `Apply concept ${i + 1} with a short listening task`;
+        scenes.push({
+          title: `Core Idea ${i + 1}`,
+          bullets: [
+            goal,
+            'Teacher demo: 8-12 bars',
+            'Student reflection prompt'
+          ]
         });
+      }
 
-        // Draw Line
-        ctx.beginPath();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = document.getElementById('dynamic-symbol').style.color;
-        
-        let slice = canvas.width / history.length;
-        for(let i=0; i<history.length; i++) {
-            let x = i * slice;
-            let y = canvas.height - ((history[i] / 120) * canvas.height);
-            if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      scenes.push({
+        title: 'Wrap-Up & Practice',
+        bullets: [
+          'Summarize the concept in one sentence',
+          'Practice 10 minutes with a metronome',
+          'Record and self-assess dynamics + harmony'
+        ]
+      });
+
+      const script = scenes.map((s, i) => {
+        const transitions = [
+          'Now let\'s move forward smoothly.',
+          'As we transition, connect this to what you just heard.',
+          'Keep that sound in your ear as we continue.',
+          'Take a breath and notice the contrast in texture.'
+        ];
+        const transition = i < scenes.length - 1 ? transitions[i % transitions.length] : 'Great work today.';
+        return `Scene ${i + 1}. ${s.title}. ${s.bullets.join('. ')}. ${transition}`;
+      }).join('\n\n');
+
+      lesson = { topic, audience, scenes, script };
+      scriptBox.textContent = script;
+      statusEl.textContent = 'Lesson built. You can preview voiceover and record.';
+      speakBtn.disabled = false;
+      recordBtn.disabled = false;
+      drawFrame(0);
+    }
+
+    function selectedVoice() {
+      return voices.find(v => v.name === voiceEl.value) || null;
+    }
+
+    function speakScript() {
+      if (!lesson) return;
+      speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(lesson.script);
+      const v = selectedVoice();
+      if (v) utterance.voice = v;
+      utterance.rate = parseFloat(paceEl.value);
+      utterance.pitch = 1.0;
+      utterance.volume = 1.0;
+      speechSynthesis.speak(utterance);
+      statusEl.textContent = 'Playing voiceover preview with selected professional voice.';
+    }
+
+    function makeSoftMusicGraph(ctxAudio) {
+      const master = ctxAudio.createGain();
+      master.gain.value = 0.045;
+      master.connect(ctxAudio.destination);
+
+      const analyser = ctxAudio.createAnalyser();
+      analyser.fftSize = 256;
+      master.connect(analyser);
+
+      const chords = [
+        [261.63, 329.63, 392.0],
+        [293.66, 369.99, 440.0],
+        [246.94, 311.13, 392.0],
+        [220.0, 277.18, 329.63]
+      ];
+
+      const now = ctxAudio.currentTime;
+      const nodes = [];
+      for (let i = 0; i < chords.length; i++) {
+        const chordStart = now + (i * 8);
+        chords[i].forEach(freq => {
+          const osc = ctxAudio.createOscillator();
+          const gain = ctxAudio.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+
+          gain.gain.setValueAtTime(0.0001, chordStart);
+          gain.gain.linearRampToValueAtTime(0.018, chordStart + 2.4);
+          gain.gain.linearRampToValueAtTime(0.0001, chordStart + 7.8);
+
+          osc.connect(gain);
+          gain.connect(master);
+          osc.start(chordStart);
+          osc.stop(chordStart + 8);
+          nodes.push(osc, gain);
+        });
+      }
+
+      return { nodes, analyser, master };
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function drawFrame(elapsed) {
+      if (!lesson) return;
+      const progress = Math.min(elapsed / totalDuration, 1);
+      const currentSceneIdx = Math.min(Math.floor(elapsed / sceneDuration), sceneCount - 1);
+      const currentScene = lesson.scenes[currentSceneIdx];
+      const sceneProgress = (elapsed % sceneDuration) / sceneDuration;
+
+      const fromColors = ['#0b1835', '#1f2c53', '#281b4d', '#183347'];
+      const toColors = ['#1d2d63', '#2e4374', '#372668', '#25506a'];
+      const c1 = fromColors[currentSceneIdx % fromColors.length];
+      const c2 = toColors[currentSceneIdx % toColors.length];
+
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, c1);
+      grad.addColorStop(1, c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // smooth transition overlay
+      const alpha = Math.sin(sceneProgress * Math.PI) * 0.25;
+      ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const padX = 95;
+      const padY = 90;
+      ctx.fillStyle = '#f3f7ff';
+      ctx.font = '700 56px Inter, sans-serif';
+      ctx.fillText(currentScene.title, padX, padY + 10);
+
+      ctx.font = '400 34px Inter, sans-serif';
+      currentScene.bullets.forEach((bullet, idx) => {
+        const y = padY + 110 + idx * 72 + (Math.sin(sceneProgress * Math.PI * 2 + idx) * 4);
+        ctx.fillText(`• ${bullet}`, padX, y);
+      });
+
+      ctx.fillStyle = 'rgba(255,255,255,0.84)';
+      ctx.font = '500 26px Inter, sans-serif';
+      ctx.fillText(`Topic: ${lesson.topic}`, padX, canvas.height - 58);
+
+      sceneLabel.textContent = `Scene ${currentSceneIdx + 1} / ${sceneCount}`;
+      timeLabel.textContent = `${formatTime(elapsed)} / ${formatTime(totalDuration)}`;
+      timelineFill.style.width = `${progress * 100}%`;
+    }
+
+    function animate() {
+      const elapsed = (performance.now() - playbackStart) / 1000;
+      drawFrame(elapsed);
+      if (elapsed < totalDuration) {
+        raf = requestAnimationFrame(animate);
+      } else {
+        cancelAnimationFrame(raf);
+        raf = null;
+        stopEverything();
+        statusEl.textContent = 'Lesson timeline completed.';
+      }
+    }
+
+    async function startRecording() {
+      if (!lesson || recorder) return;
+      speechSynthesis.cancel();
+      audioCtx = new AudioContext();
+      const music = makeSoftMusicGraph(audioCtx);
+      musicNodes = music.nodes;
+
+      const captureStream = canvas.captureStream(30);
+      const mixed = new MediaStream();
+      captureStream.getVideoTracks().forEach(t => mixed.addTrack(t));
+      const destination = audioCtx.createMediaStreamDestination();
+      music.master.disconnect();
+      music.master.connect(audioCtx.destination);
+      music.master.connect(destination);
+      destination.stream.getAudioTracks().forEach(t => mixed.addTrack(t));
+
+      const mimeType = [
+        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        'video/mp4',
+        'video/webm;codecs=vp9,opus',
+        'video/webm'
+      ].find(type => MediaRecorder.isTypeSupported(type));
+      if (!mimeType) {
+        statusEl.textContent = 'Recording is not supported in this browser.';
+        stopEverything();
+        return;
+      }
+
+      recordedChunks = [];
+      recorder = new MediaRecorder(mixed, { mimeType });
+      recorder.ondataavailable = e => {
+        if (e.data.size) recordedChunks.push(e.data);
+      };
+      recorder.onstop = async () => {
+        const blob = new Blob(recordedChunks, { type: mimeType });
+        let mp4Blob = blob;
+        if (!mimeType.includes('mp4')) {
+          try {
+            mp4Blob = await convertWebMBlobToMp4(blob);
+          } catch (error) {
+            statusEl.textContent = 'MP4 conversion failed. Please retry in Chrome/Edge with internet access.';
+            stopEverything();
+            return;
+          }
         }
-        ctx.stroke();
+        const url = URL.createObjectURL(mp4Blob);
+        downloadLink.href = url;
+        downloadLink.download = 'music-mentor-lesson.mp4';
+        downloadLink.textContent = 'Download rendered lesson video';
+        stopEverything();
+        statusEl.textContent = 'Recording finished. Download your MP4 lesson video.';
+      };
+
+      recorder.start(1000);
+      playbackStart = performance.now();
+      animate();
+      speakScript();
+
+      recordBtn.disabled = true;
+      stopBtn.disabled = false;
+      statusEl.textContent = 'Recording in progress with soft royalty-free generated background music.';
     }
 
-    function resize() {
-        canvas.width = window.innerWidth;
-        canvas.height = canvas.offsetHeight;
+    function stopEverything() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+      if (recorder && recorder.state !== 'inactive') recorder.stop();
+      recorder = null;
+      if (audioCtx) {
+        musicNodes.forEach(n => {
+          try { n.disconnect && n.disconnect(); } catch (_) {}
+        });
+        musicNodes = [];
+        audioCtx.close();
+        audioCtx = null;
+      }
+      stopBtn.disabled = true;
+      recordBtn.disabled = lesson ? false : true;
+      speechSynthesis.cancel();
     }
 
-    window.onresize = resize;
-</script>
+    buildBtn.addEventListener('click', buildLesson);
+    speakBtn.addEventListener('click', speakScript);
+    recordBtn.addEventListener('click', startRecording);
+    stopBtn.addEventListener('click', () => {
+      stopEverything();
+      statusEl.textContent = 'Stopped.';
+    });
+
+    drawFrame(0);
+  </script>
 </body>
 </html>
